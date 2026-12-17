@@ -22,7 +22,7 @@
 
     gtag('js', new Date());
     gtag('set', analyticsPage());
-    gtag('config', '<%= ENV['GOOGLE_ANALYTICS_ID'] %>', Object.assign({ send_page_view: false }, analyticsPage()));
+    gtag('config', '<%= ENV['GOOGLE_ANALYTICS_ID'] %>', { send_page_view: false });
 
     if (!window.turboPageViews) {
       window.turboPageViews = true;

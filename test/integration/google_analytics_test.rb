@@ -17,6 +17,13 @@ class GoogleAnalyticsTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "document.addEventListener('turbo:load'"
   end
 
+  test "sign-in tokens are replaced before any URL reaches Google" do
+    get root_path
+
+    assert_includes response.body, %q{.replace(/(\/play\/sign-in\/)[^/?#]+/, "$1:token")}
+    assert_includes response.body, "gtag('set', analyticsPage());"
+  end
+
   test "nothing is rendered without an id" do
     ENV["GOOGLE_ANALYTICS_ID"] = nil
 
