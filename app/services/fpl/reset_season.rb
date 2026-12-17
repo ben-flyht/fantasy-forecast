@@ -10,8 +10,9 @@ module Fpl
 
     def call
       ActiveRecord::Base.transaction do
-        PackArchive.call
-        Selection.where.not(gameweek_id: nil).update_all(gameweek_id: nil)
+        # The retired Play game left rows in selections that still point at
+        # gameweeks. Its code is gone, so free them in SQL rather than through a model.
+        ActiveRecord::Base.connection.execute("UPDATE selections SET gameweek_id = NULL WHERE gameweek_id IS NOT NULL")
         DELETE_ORDER.to_h { |model| [ model.table_name, model.delete_all ] }
       end
     end

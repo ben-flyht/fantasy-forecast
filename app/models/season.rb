@@ -1,5 +1,6 @@
 class Season < ApplicationRecord
-  has_many :selections, dependent: :restrict_with_exception
+  # The retired Play game kept its picks in a selections table that still points here.
+  # Its model is gone; the foreign key alone now keeps a season with picks from being deleted.
 
   validates :name, presence: true, uniqueness: true
 
