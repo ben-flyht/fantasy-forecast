@@ -7,8 +7,7 @@ module ApplicationHelper
     [ "Rankings", :rankings_path, %w[players], :rankings ],
     [ "Compare", :comparisons_path, %w[comparisons], :compare ],
     [ "Squad", :squad_path, %w[squads], :squad ],
-    [ "Captain", :captain_path, %w[captains], :captain ],
-    [ "Play", :pack_landing_path, %w[packs pack_profiles], :play ]
+    [ "Captain", :captain_path, %w[captains], :captain ]
   ].freeze
 
   # Which one you are on is decided by the controller answering, not by the address,

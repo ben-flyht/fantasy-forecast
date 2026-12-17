@@ -10,16 +10,13 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, gameweek_position_path(gameweek: 22, position: "forwards")
   end
 
-  test "on production, search engines are kept out of the invite-only pack game" do
-    get "/robots.txt"
+  test "the retired pack game sends anyone who still has a link to the front page" do
+    [ "/play", "/play/gameweeks/12", "/play/leaderboard/seasons", "/play/sign-in/abc", "/pack/gw3" ].each do |path|
+      get path
 
-    assert_includes response.body, "Disallow: /play"
-  end
-
-  test "the sitemap does not list the pack game" do
-    get "/sitemap.xml"
-
-    assert_no_match %r{/play[/<]}, response.body
+      assert_redirected_to "/", "#{path} should go home"
+      assert_response :moved_permanently
+    end
   end
 
   test "the sitemap offers a season page for every position" do
