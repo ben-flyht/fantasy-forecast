@@ -4,17 +4,33 @@
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
+
+    // Sign-in links carry a signed token in the path. Never send it to Google:
+    // replace it in every URL that GA records (page, path and referrer).
+    function analyticsSafeUrl(url) {
+      return (url || "").replace(/(\/play\/sign-in\/)[^/?#]+/, "$1:token");
+    }
+
+    function analyticsPage() {
+      return {
+        page_location: analyticsSafeUrl(window.location.href),
+        page_path: analyticsSafeUrl(window.location.pathname),
+        page_referrer: analyticsSafeUrl(document.referrer),
+        page_title: document.title
+      };
+    }
+
     gtag('js', new Date());
-    gtag('config', '<%= ENV['GOOGLE_ANALYTICS_ID'] %>', { send_page_view: false });
+    gtag('set', analyticsPage());
+    gtag('config', '<%= ENV['GOOGLE_ANALYTICS_ID'] %>', Object.assign({ send_page_view: false }, analyticsPage()));
 
     if (!window.turboPageViews) {
       window.turboPageViews = true;
       document.addEventListener('turbo:load', function() {
-        gtag('event', 'page_view', {
-          page_location: window.location.href,
-          page_path: window.location.pathname,
-          page_title: document.title
-        });
+        var page = analyticsPage();
+        // Set on the tag too, so automatic events (scroll, form_submit, user_engagement) use the safe URL.
+        gtag('set', page);
+        gtag('event', 'page_view', page);
       });
     }
   </script>
