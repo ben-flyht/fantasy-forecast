@@ -10,11 +10,10 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, gameweek_position_path(gameweek: 22, position: "forwards")
   end
 
-  test "on production, search engines are kept out of the invite-only pack game" do
+  test "on production, search engines may crawl the pack game so they see its noindex" do
     get "/robots.txt"
 
-    assert_includes response.body, "Disallow: /play/"
-    assert_includes response.body, "Disallow: /play$"
+    assert_not_includes response.body, "Disallow: /play"
   end
 
   test "robots.txt leaves the player pages open to search engines" do
@@ -23,7 +22,7 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
     player = player_path(players(:midfielder))
 
     # A rule is a prefix unless it ends in "$", which pins it to the whole path. A bare
-    # "Disallow: /play" therefore matched "/players/..." and shut every player page out.
+    # "Disallow: /play" once matched "/players/..." and shut every player page out.
     shut_out = response.body.scan(/^Disallow: (\S+)/).flatten.select do |rule|
       rule.end_with?("$") ? player == rule.delete_suffix("$") : player.start_with?(rule)
     end
