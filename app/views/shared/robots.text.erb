@@ -2,7 +2,9 @@
 # Allow all crawlers on production
 User-agent: *
 Allow: /
-Disallow: /play
+# A rule is a prefix, so a bare "/play" would also shut out every "/players/..." page.
+Disallow: /play/
+Disallow: /play$
 
 # Sitemap location
 Sitemap: https://<%= @app_host %>/sitemap.xml
