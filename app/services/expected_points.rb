@@ -23,7 +23,9 @@ class ExpectedPoints < ApplicationService
   # quiet when creating was priced from expected assists instead of the combined
   # figure, and when a clean sheet became the chance of one rather than the share
   # a side happened to keep. Both are still synced and still read by the
-  # comparison page; they are simply no longer read here.
+  # player page's record; they are simply no longer read here.
+  #
+  # The comparison page shows these and nothing else. See ComparisonStats.
   STAT_TYPES = %w[
     season_minutes last_season_minutes chance_of_playing
     expected_goals_per_90 saves_per_90
