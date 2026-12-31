@@ -20,8 +20,8 @@ class FixtureProjectionTest < ActiveSupport::TestCase
     Forecast.new(player: @player, gameweek: @next_gameweek, score: score, working: { "games" => games })
   end
 
-  def project(anchors)
-    FixtureProjection.call(player: @player, matches: [ @match ], anchors: anchors,
+  def project(anchors, matches = [ @match ])
+    FixtureProjection.call(player: @player, matches: matches, anchors: anchors,
                            next_gameweek_id: @next_gameweek.id)
   end
 
@@ -43,5 +43,26 @@ class FixtureProjectionTest < ActiveSupport::TestCase
   test "a player with nothing forecast at all is left blank rather than guessed at" do
     assert_nil project([]).first.points
     assert_nil project([ anchor(nil, 1.0) ]).first.points
+  end
+
+  test "this week is shown as it was forecast, not worked out again" do
+    this_week = match_this_week(9002, 1)
+
+    assert_equal 7.1, project([ anchor(7.07, 1.2) ], [ this_week, @match ]).first.points
+  end
+
+  test "two matches in the week share its forecast between them" do
+    week = [ match_this_week(9002, 1), match_this_week(9003, 5) ]
+    points = project([ anchor(8.0, 2.0) ], week).map(&:points)
+
+    assert_equal 2, points.uniq.size, "each match is worth something of its own"
+    assert_in_delta 8.0, points.sum, 0.11
+  end
+
+  private
+
+  def match_this_week(fpl_id, difficulty)
+    Match.create!(gameweek: @next_gameweek, home_team: @team, away_team: @opponent,
+                  fpl_id: fpl_id, home_difficulty: difficulty, away_difficulty: 3)
   end
 end
