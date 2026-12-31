@@ -4,7 +4,6 @@ module History
   class Season
     POSITIONS = { "1" => "goalkeeper", "2" => "defender", "3" => "midfielder", "4" => "forward" }.freeze
     SQUAD_SIZE = 15
-    FORM_WINDOW = 30.days
     DEADLINE_LEAD = 90.minutes
     MOVER_WINDOW = 120.days
     FULL_MATCH = ExpectedPoints::FULL_MATCH
@@ -146,9 +145,17 @@ module History
     end
 
     def record_for(element, round, played, recent)
-      record = season_record(played, round).merge(market(element, round)).merge(last_season(element))
-      record[ExpectedPoints::RECENT_MINUTES] = recent_share(played, recent) if recent.any?
+      banned = banned_weeks(played)
+      record = season_record(played, round, banned).merge(market(element, round)).merge(last_season(element))
+      free = banned.any? ? rounds.select { |week| week < round }.without(*banned).last(recent.size) : recent
+      record[ExpectedPoints::RECENT_MINUTES] = recent_share(played, free) if free.any?
       record
+    end
+
+    def banned_weeks(played)
+      Suspensions.new(played.group_by(&:round).map do |week, rows|
+        Suspensions::Appearance.new(week: week, minutes: rows.sum(&:minutes), reds: rows.sum(&:reds), yellows: rows.sum(&:yellows))
+      end).weeks
     end
 
     def joined_on(element)
@@ -178,9 +185,10 @@ module History
                                           .slice(*present(round))
     end
 
-    def season_record(played, round)
+    def season_record(played, round, banned)
       { "season_minutes" => played.sum(&:minutes), "season_bonus" => played.sum(&:bonus),
-        "form" => form(played, round), "points_per_game" => points_per_game(played) }.merge(season_rates(played))
+        "form" => form(played.reject { |row| banned.include?(row.round) }, round),
+        ExpectedPoints::WEEKS_BANNED => banned.size.to_f, "points_per_game" => points_per_game(played) }.merge(season_rates(played))
     end
 
     def season_rates(played)
@@ -195,7 +203,7 @@ module History
 
     def form(played, round)
       deadline = deadline(round)
-      window = played.select { |row| row.kickoff >= deadline - FORM_WINDOW }
+      window = played.select { |row| row.kickoff >= deadline - Forecaster::FORM_WINDOW }
       return 0.0 if window.empty?
 
       window.sum(&:points) / window.size

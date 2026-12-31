@@ -70,6 +70,14 @@ class ExpectedPoints < ApplicationService
   # from one lucky cameo cannot top the table.
   UNPROVEN_MINUTES = 450.0
 
+  # Ten matches of this season before it says as much as last season does about how
+  # good a player is.
+  #
+  # This was the five matches above, and five is too quick. A rate that has held
+  # for a whole campaign is a better guess at the next month than one built since
+  # September, so a cold spell was talking over twenty goals. See #settled.
+  SETTLING_MINUTES = 900.0
+
   # A regular's season, which is what a record has to reach before the doubt lifts
   # from it entirely. A fixed quantity of football rather than however much has
   # been played so far. See #credibility.
@@ -175,24 +183,26 @@ class ExpectedPoints < ApplicationService
   APPEARANCE = 2.0
 
   # How he has been scoring lately against how he scores normally, worth up to a
-  # fifth either way. FPL's form is points per game over the last thirty days and
+  # tenth either way. FPL's form is points per game over the last thirty days and
   # points_per_game is the same measure across the campaign, so the two divide
   # cleanly and the answer is "above or below his usual level".
   #
-  # A fifth because form over four games is a loud, unreliable signal: enough to
+  # A tenth because form over four games is a loud, unreliable signal: enough to
   # separate a player in the middle of a run from one who has gone quiet, not
-  # enough to make one haul outrank a season of evidence.
+  # enough to make one haul outrank a season of evidence. It was a fifth, and
+  # halving it brought forecasts closer to what happened in all three seasons it
+  # was tried on. See ACCURACY.md.
   #
-  # A fifth at the start, and more as the season goes on. In August the only
+  # A tenth at the start, and more as the season goes on. In August the only
   # evidence is last year's, and a summer's form cannot be allowed to talk over a
   # whole campaign of it. By the spring the running is the evidence, last season
   # is the memory, and the swing has widened to let what is happening now say more
   # than what happened before. See #form_swing.
-  FORM_SWING = 0.2
-  FORM_SWING_GROWTH = 0.3
+  FORM_SWING = 0.1
+  FORM_SWING_GROWTH = 0.15
 
   # How many matches FPL's thirty-day form window holds once it is full, which is
-  # the four games the fifth above was chosen for. Before it is full it holds
+  # the four games the swing above was chosen for. Before it is full it holds
   # fewer, and is trusted for less. See #window_filled.
   FORM_WINDOW = 4.0
 
@@ -405,12 +415,15 @@ class ExpectedPoints < ApplicationService
 
   RECENT_MINUTES = "recent_minutes_share".freeze
 
+  # How many of this season's weeks he has sat out banned. See Suspensions.
+  WEEKS_BANNED = "weeks_banned".freeze
+
   # The knobs, gathered so a stored forecast can say which settings produced it and
   # so the optimiser has something to search over. FPL's scoring table is not among
   # them: five points for a midfielder's goal is a rule, not a parameter.
   def self.parameters
     {
-      regular_share: REGULAR_SHARE, unproven_minutes: UNPROVEN_MINUTES,
+      regular_share: REGULAR_SHARE, unproven_minutes: UNPROVEN_MINUTES, settling_minutes: SETTLING_MINUTES,
       form_swing: FORM_SWING, form_swing_growth: FORM_SWING_GROWTH,
       clean_sheet_step: CLEAN_SHEET_STEP, attack_step: ATTACK_STEP, save_step: SAVE_STEP,
       concede_step: CONCEDE_STEP, defensive_step: DEFENSIVE_STEP, club_evidence: CLUB_EVIDENCE,
@@ -467,7 +480,7 @@ class ExpectedPoints < ApplicationService
     PRICE_POWER - (PRICE_POWER - PRICE_POWER_FLOOR) * season_progress
   end
 
-  # A fifth once there is a month of running to read, widening from there as the
+  # A tenth once there is a month of running to read, widening from there as the
   # running becomes the evidence, and narrow while the window is nearly empty.
   def form_swing
     (FORM_SWING + FORM_SWING_GROWTH * season_progress) * window_filled
@@ -476,13 +489,13 @@ class ExpectedPoints < ApplicationService
   # How much football the form window actually holds, from a quarter of it in the
   # opening week to all of it a month in.
   #
-  # A fifth is the right figure for four games, which is what FORM_SWING was
+  # The full swing is the right figure for four games, which is what FORM_SWING was
   # chosen for and what a thirty-day window holds in mid-season. In August it
-  # holds one match, and one match handed a fifth of a player's scoring is a far
-  # louder signal than the one that fifth was priced for. Haaland's quiet opening
+  # holds one match, and one match handed the whole of the swing is a far
+  # louder signal than the one it was priced for. Haaland's quiet opening
   # afternoon and João Pedro's eleven points both pinned against the edge of the
-  # band, so a single week of football moved the two best forwards in the game a
-  # fifth apart in opposite directions.
+  # band, so a single week of football pushed the two best forwards in the game as
+  # far as it could in opposite directions.
   #
   # So the band opens as the window fills. It is the same argument as
   # UNPROVEN_MINUTES and #credibility, applied to a measurement whose window
@@ -744,7 +757,7 @@ class ExpectedPoints < ApplicationService
   end
 
   def recorded_share(ranking)
-    now = share_of(minutes_now(ranking), regular_minutes)
+    now = share_of(minutes_now(ranking), regular_minutes(ranking))
     before = new_club_cap(share_of(minutes_before(ranking), PROVEN_MINUTES), ranking)
     return now if before.nil?
 
@@ -871,12 +884,11 @@ class ExpectedPoints < ApplicationService
   # How far this season has taken over from last, nought in August and most of
   # the way across by the time a record can stand on its own.
   #
-  # The five matches of doubt again, doing the job they were always shaped for.
-  # Read against UNPROVEN_MINUTES a record crosses halfway through its fifth
-  # match, which is about when a run of starts stops looking like a run of luck.
+  # Read against SETTLING_MINUTES the two seasons are level after ten full
+  # matches.
   def settled(ranking)
     played = minutes_now(ranking).to_f
-    played / (played + UNPROVEN_MINUTES)
+    played / (played + SETTLING_MINUTES)
   end
 
   # What he does, from both seasons at once, this season leading as it grows.
@@ -907,8 +919,11 @@ class ExpectedPoints < ApplicationService
     now * settled + before * (1 - settled)
   end
 
-  def regular_minutes
-    weeks_of_football * FULL_MATCH * REGULAR_SHARE
+  # What a regular would have played of the football open to him, which leaves out
+  # the weeks he was banned: nobody can be picked for those.
+  def regular_minutes(ranking)
+    weeks = [ weeks_of_football - stat(ranking, WEEKS_BANNED), 1 ].max
+    weeks * FULL_MATCH * REGULAR_SHARE
   end
 
   # Whether he can play at all, which multiplies the finished answer.
@@ -1054,7 +1069,7 @@ class ExpectedPoints < ApplicationService
   #
   # Last season is read per 90 and FPL's form is per appearance, which are the
   # same number for a man who plays whole games and not for a substitute, whose
-  # run therefore reads a little cool. The swing is a fifth either way at most, so
+  # run therefore reads a little cool. The swing is a quarter either way at most, so
   # the mismatch cannot do much; measuring it properly needs last season's
   # appearances, which FPL does not publish on this endpoint.
   def usual_scoring(ranking)
