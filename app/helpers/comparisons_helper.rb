@@ -54,6 +54,15 @@ module ComparisonsHelper
     pairs.map { |pair| [ comparison_title(pair), comparison_path(pair: pair.slug) ] }
   end
 
+  # The rankings these players were read from, over the same distance: one for each
+  # position on the page, named as the page it opens is headed.
+  def comparison_rankings_links(comparison, horizon:, gameweek:)
+    comparison.players.map(&:position).uniq.map do |position|
+      [ "Best FPL #{position.capitalize}s, #{horizon.label(gameweek: gameweek&.fpl_id)}",
+        comparison_rankings_path(position, horizon, gameweek) ]
+    end
+  end
+
   # The cross for taking a player off a side, in a tone of his own club's colour so it
   # belongs to the card rather than sitting on it as a foreign white dot. The colour is
   # pushed further the way its own ink already runs — darker on a dark shirt, paler on a
@@ -95,6 +104,14 @@ module ComparisonsHelper
   end
 
   private
+
+  def comparison_rankings_path(position, horizon, gameweek)
+    return season_position_path(position: "#{position}s") if horizon.season?
+    return upcoming_position_path(position: "#{position}s") if horizon.upcoming?
+    return rankings_path(position: position) unless gameweek
+
+    gameweek_position_path(gameweek: gameweek.fpl_id, position: "#{position}s")
+  end
 
   # "Him or him?", and where a side holds more than one, "these two, or those two?".
   # The comma is what stops four names reading as one list of four.

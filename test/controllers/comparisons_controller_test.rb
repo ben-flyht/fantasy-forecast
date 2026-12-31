@@ -96,6 +96,40 @@ class ComparisonsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-comparison-card][data-pick=true]", text: /Palmer/
   end
 
+  test "it leads to the rankings for the position being argued over" do
+    get comparison_path(pair: pair)
+
+    assert_select "nav[aria-label='Rankings for these players'] a", count: 1
+    assert_select "nav a[href=?]", gameweek_position_path(gameweek: @gameweek.fpl_id, position: "midfielders"),
+                  text: "Best FPL Midfielders, Gameweek #{@gameweek.fpl_id}"
+  end
+
+  test "the rankings it leads to are read over the same distance" do
+    get comparison_path(pair: pair, horizon: "upcoming")
+    assert_select "nav a[href=?]", upcoming_position_path(position: "midfielders"), text: "Best FPL Midfielders, Next 5 Gameweeks"
+
+    get comparison_path(pair: pair, horizon: "season")
+    assert_select "nav a[href=?]", season_position_path(position: "midfielders"), text: "Best FPL Midfielders, Rest of Season"
+  end
+
+  test "players from two positions lead to both rankings" do
+    forecast_raya
+
+    get comparison_path(pair: group)
+
+    assert_select "nav[aria-label='Rankings for these players'] a", count: 2
+    assert_select "nav a[href=?]", gameweek_position_path(gameweek: @gameweek.fpl_id, position: "goalkeepers")
+  end
+
+  test "with no gameweek to come it still leads to the rankings" do
+    Gameweek.update_all(is_next: false, start_time: 1.year.ago)
+
+    get comparison_path(pair: pair)
+
+    assert_response :success
+    assert_select "nav a[href=?]", rankings_path(position: "midfielder")
+  end
+
   test "a longer horizon is said as points a week, on the card and in the sentence" do
     Gameweek.create!(fpl_id: 990, name: "A later week", start_time: 20.weeks.from_now)
     weeks = Horizon.find("season").divisor
