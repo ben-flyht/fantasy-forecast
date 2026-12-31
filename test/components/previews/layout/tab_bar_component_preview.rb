@@ -3,10 +3,10 @@
 module Layout
   class TabBarComponentPreview < ViewComponent::Preview
     TABS = [
-      [ "Rankings", :rankings ], [ "Compare", :compare ], [ "Squad", :squad ], [ "Captain", :captain ], [ "Play", :play ]
+      [ "Rankings", :rankings ], [ "Compare", :compare ], [ "Squad", :squad ], [ "Captain", :captain ]
     ].freeze
 
-    # @param current select { choices: [Rankings, Compare, Squad, Captain, Play] }
+    # @param current select { choices: [Rankings, Compare, Squad, Captain] }
     def default(current: "Rankings")
       render_with_template locals: { links: links(current) }
     end
