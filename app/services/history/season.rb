@@ -57,7 +57,8 @@ module History
         gameweeks_played: played,
         season_started: played.positive?,
         managers: played.positive? ? managers(round) : 0,
-        movers: movers(round)
+        movers: movers(round),
+        comebacks: comebacks(round)
       }
     end
 
@@ -94,6 +95,13 @@ module History
         joined = joined_on(element)
         joined && joined <= deadline.to_date && joined >= (deadline - MOVER_WINDOW).to_date
       end
+    end
+
+    def comebacks(round)
+      before = @appearances.select { |row| row.round < round }.group_by(&:element)
+      before.slice(*present(round)).transform_values do |rows|
+        Comeback.from(rows.group_by(&:round).values.map { |week| week.sum(&:minutes) })
+      end.compact
     end
 
     def fixtures_by_team(rounds, difficulty: nil, as_of: nil)

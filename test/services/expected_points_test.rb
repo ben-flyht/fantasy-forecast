@@ -664,6 +664,35 @@ class ExpectedPointsTest < ActiveSupport::TestCase
     assert_in_delta 0.60 * 5 / 3, lost, 0.05, "a third of the way to this season, on a midfielder's five points a goal"
   end
 
+  # A man playing half a match since he came back, who used to play all of one, and
+  # a cheaper forward so that he is nobody's bench filler.
+  def minutes_back(comeback:, owned: 20.0, games: 1, position: "forward")
+    record = { "season_minutes" => 315.0, "expected_goals_per_90" => 0.5, "selected_by_percent" => owned, "now_cost" => 80.0 }
+    rankings = [ ranking(1, position: position), ranking(2, position: position) ]
+    ExpectedPoints.call(rankings, stats: { 1 => record, 2 => record.merge("now_cost" => 45.0, "selected_by_percent" => 1.0) },
+                                  fixtures_by_team: { 1 => Array.new(games) { fixture } }, season_started: true,
+                                  gameweeks_played: 10, comebacks: { 1 => comeback }.compact)[1][:working][:minutes]
+  end
+
+  test "a popular man back from a spell out builds up to his old minutes" do
+    just_back, settled = [ 1, 3 ].map { |matches| Comeback.new(share: 1.0, matches: matches) }
+
+    assert_equal 63, minutes_back(comeback: nil)
+    assert_equal 72, minutes_back(comeback: just_back), "a third of the way in his next match"
+    assert_equal 90, minutes_back(comeback: settled)
+    assert_equal 85, minutes_back(comeback: just_back, games: 5), "and nearly all of it over five"
+  end
+
+  test "a man nobody holds is left on the minutes he is playing" do
+    back = Comeback.new(share: 1.0, matches: 3)
+
+    assert_equal minutes_back(comeback: nil, owned: 0.0), minutes_back(comeback: back, owned: 0.0)
+  end
+
+  test "a spell out never costs a man minutes he is already playing" do
+    assert_equal minutes_back(comeback: nil), minutes_back(comeback: Comeback.new(share: 0.6, matches: 3))
+  end
+
   test "weeks a player was banned for are not football he failed to play" do
     record = { "season_minutes" => 630.0, "selected_by_percent" => 1.0, "now_cost" => 60.0 }
     stats = { 1 => record, 2 => record.merge(ExpectedPoints::WEEKS_BANNED => 3.0) }

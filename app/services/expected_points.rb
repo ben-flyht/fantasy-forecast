@@ -124,6 +124,11 @@ class ExpectedPoints < ApplicationService
   # to these players' minutes.
   NAILED_ON = 10.0
 
+  # How many matches a regular takes to work back up to his old minutes after a
+  # spell out. Players a tenth of the game or more hold average 57 minutes in
+  # their first match back and about 70 from the second. See #working_back.
+  MATCHES_TO_RETURN = 3
+
   # FPL's scoring table, by position.
   GOAL = { "goalkeeper" => 10, "defender" => 6, "midfielder" => 5, "forward" => 4 }.freeze
   CLEAN_SHEET = { "goalkeeper" => 4, "defender" => 4, "midfielder" => 1, "forward" => 0 }.freeze
@@ -424,7 +429,7 @@ class ExpectedPoints < ApplicationService
   def self.parameters
     {
       regular_share: REGULAR_SHARE, unproven_minutes: UNPROVEN_MINUTES, settling_minutes: SETTLING_MINUTES,
-      form_swing: FORM_SWING, form_swing_growth: FORM_SWING_GROWTH,
+      form_swing: FORM_SWING, form_swing_growth: FORM_SWING_GROWTH, matches_to_return: MATCHES_TO_RETURN,
       clean_sheet_step: CLEAN_SHEET_STEP, attack_step: ATTACK_STEP, save_step: SAVE_STEP,
       concede_step: CONCEDE_STEP, defensive_step: DEFENSIVE_STEP, club_evidence: CLUB_EVIDENCE,
       clamp_width: CLAMP_WIDTH, perf_growth: PERF_GROWTH, price_power: PRICE_POWER,
@@ -444,13 +449,13 @@ class ExpectedPoints < ApplicationService
   end
 
   def initialize(rankings, stats:, fixtures_by_team:, season_started: true, gameweeks_played: nil,
-                 managers: nil, movers: [], fitness: {},
+                 managers: nil, movers: [], fitness: {}, comebacks: {},
                  clamp_width: CLAMP_WIDTH, new_club_minutes: NEW_CLUB_MINUTES)
     @rankings = rankings
     @stats = stats
     @fixtures_by_team = fixtures_by_team
     @season_started = season_started
-    @fitness = fitness
+    @fitness, @comebacks = fitness, comebacks
     @gameweeks_played = gameweeks_played.to_i
     @managers = managers.to_i
     @movers = movers.to_set
@@ -730,7 +735,30 @@ class ExpectedPoints < ApplicationService
     record = regular_share(ranking)
     return nil if record.nil?
 
-    [ record, backed_share(ranking) ].max
+    working_back(ranking, [ record, backed_share(ranking) ].max)
+  end
+
+  # What a man back from a spell out will play over the games ahead, building from
+  # what he is playing now to what he played before it.
+  #
+  # Most of them never quite get there: they settle under an hour, short of
+  # regulars who were never away. The ones the game has paid to hold do, so he is
+  # given as much of the way back as their money vouches for.
+  #
+  # Only the longer horizons say who is on his way back. For the coming week alone
+  # the minutes he is playing now are the better guide.
+  def working_back(ranking, share)
+    comeback = @comebacks[ranking.player_id]
+    return share if comeback.nil? || comeback.share <= share || goalkeeper?(ranking)
+
+    share + (comeback.share - share) * recovered(comeback, fixtures_for(ranking).size) * vouched_for(ranking)
+  end
+
+  # How far back he is, on average, over the games ahead.
+  def recovered(comeback, games)
+    return 0.0 if games.zero?
+
+    (0...games).sum { |game| [ (comeback.matches + game) / MATCHES_TO_RETURN.to_f, 1.0 ].min } / games
   end
 
   # How much of a match his record says he plays: this season's answer, or last
@@ -807,8 +835,11 @@ class ExpectedPoints < ApplicationService
   # What the game's money says about whether he is in the side, discounted at the
   # cheap end where owning a man says less about him. See NAILED_ON.
   def backed_share(ranking)
-    REGULAR_SHARE * (ownership(ranking) / NAILED_ON).clamp(0.0, 1.0) *
-      (1 - cheapness(ranking))
+    REGULAR_SHARE * vouched_for(ranking)
+  end
+
+  def vouched_for(ranking)
+    (ownership(ranking) / NAILED_ON).clamp(0.0, 1.0) * (1 - cheapness(ranking))
   end
 
   # A goalkeeper's chance of being the one his club picks. See KEEPER_BACKING.
