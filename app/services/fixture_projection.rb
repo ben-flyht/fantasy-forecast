@@ -1,7 +1,7 @@
 # Expected points for a player's run of upcoming fixtures.
 #
-# Only the next gameweek is ever truly forecast, so that score is the anchor and
-# the rest are projected from it: each fixture is weighed by what it is worth
+# Only the next gameweek is ever truly forecast, so that week is shown as it was
+# forecast and the rest are projected from it: each fixture is weighed by what it is worth
 # against an ordinary one, using the same fixture maths the forecast itself uses.
 # A player who scores 6 against a kind opponent is worth less against a cruel
 # one, and a keeper the other way, and that falls out of ExpectedPoints rather
@@ -37,11 +37,24 @@ class FixtureProjection < ApplicationService
   #
   # The week itself keeps its nought, because that one we do know.
   def points_for(match)
+    return forecast_for(match) if this_week&.score && !projected?(match)
     return unless base
     return if base.zero? && projected?(match)
 
-    (base * engine.fixture_worth(ranking, fixture_for(match))).round(1)
+    (base * worth(match)).round(1)
   end
+
+  # The week's own forecast, as it is given everywhere else, and shared out between his
+  # matches by what each is worth to him where he has more than one.
+  def forecast_for(match)
+    week = @matches.reject { |other| projected?(other) }
+
+    (this_week.score.to_f * worth(match) / week.sum { |other| worth(other) }).round(1)
+  end
+
+  def this_week = @anchors.find { |anchor| anchor.horizon == Horizon::GAMEWEEK }
+
+  def worth(match) = engine.fixture_worth(ranking, fixture_for(match))
 
   def projected?(match)
     match.gameweek_id != @next_gameweek_id
