@@ -656,6 +656,24 @@ class ExpectedPointsTest < ActiveSupport::TestCase
            "his hot streak is let say more once there is a season of it to trust"
   end
 
+  test "last season still has most of the say after five matches of this one" do
+    cold = regular(xg: 0.60).merge("season_minutes" => 450.0, "expected_goals_per_90" => 0.0)
+    per_90 = ->(stats) { forecast([ ranking(1) ], { 1 => stats })[1][:working][:per_90] }
+
+    lost = per_90.(regular(xg: 0.60)) - per_90.(cold)
+    assert_in_delta 0.60 * 5 / 3, lost, 0.05, "a third of the way to this season, on a midfielder's five points a goal"
+  end
+
+  test "weeks a player was banned for are not football he failed to play" do
+    record = { "season_minutes" => 630.0, "selected_by_percent" => 1.0, "now_cost" => 60.0 }
+    stats = { 1 => record, 2 => record.merge(ExpectedPoints::WEEKS_BANNED => 3.0) }
+    result = ExpectedPoints.call([ ranking(1), ranking(2) ], stats: stats, fixtures_by_team: { 1 => [ fixture ] },
+                                 season_started: true, gameweeks_played: 13)
+
+    assert_equal 69, result[1][:working][:minutes]
+    assert_equal 90, result[2][:working][:minutes], "seven full matches from the ten he was free to play"
+  end
+
   test "a run is read against the runs everybody else is having" do
     rankings, stats = hot_among_ordinary
 

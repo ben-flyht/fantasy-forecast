@@ -138,6 +138,34 @@ so a quarter is the most that improves every season:
 Full weight is close to the earlier "ratings from this season's xG instead of FDR",
 which lost 0.011.
 
+**Less reactive** (model 11). Igor Thiago scored 22 goals from 20.6 expected in 2025/26, and
+in 2026/27 we ranked him 2nd among forwards just before a cold spell and 23rd just before he came
+good, while his expected goals per 90 hardly moved. Three changes came out of that:
+
+- *Bans are not benchings* (`Suspensions`). A week missed through a ban is left out of a
+  player's recent minutes, his season's minutes and his form. FPL does not publish served bans,
+  so they are worked out from cards: up to three blanks after a red, one after a fifth booking
+  by gameweek 19, two after a tenth by gameweek 32.
+- *Form counts for half as much* (`FORM_SWING` 0.2 → 0.1, `FORM_SWING_GROWTH` 0.3 → 0.15).
+- *Last season is believed for longer* (`SETTLING_MINUTES`, 450 → 900). The two seasons'
+  rates have an equal say after ten full matches, not five.
+
+Before and after, on the same players. The 2026/27 replay is gameweeks 1–18, rebuilt from
+FPL's public API in the same way as the past seasons:
+
+| Seasons | Horizon | Ranking | Capture | RMSE | Top 11 | Likelihood ranking is better |
+|---|---|---|---|---|---|---|
+| 2024/25 and 2025/26 | 1 week | 0.520 → 0.521 | 55.4% → 55.5% | 2.94 → 2.92 | 5.39 → 5.50 | 84% |
+| 2024/25 and 2025/26 | 5 weeks | 0.558 → 0.561 | 71.9% → 71.7% | 8.54 → 8.36 | 23.4 → 23.6 | 99% |
+| 2024/25 and 2025/26 | Rest of season | 0.572 → 0.577 | 78.9% → 79.6% | 28.5 → 28.1 | 98.6 → 99.3 | 100% |
+| 2026/27 | 1 week | 0.484 → 0.489 | 54.9% → 55.6% | 2.99 → 2.98 | 5.54 → 5.70 | 93% |
+| 2026/27 | 5 weeks | 0.552 → 0.556 | 72.0% → 72.3% | 8.53 → 8.39 | 21.9 → 22.1 | 56% |
+| 2026/27 | Rest of season (9 rounds) | 0.549 → 0.548 | 75.5% → 76.1% | 20.0 → 20.0 | 56.6 → 55.4 | 0% |
+
+The gains are small, and about 30 variants were tried on 2026/27 before these three were
+settled on the past seasons, so neither half is a clean test. Error falls every time. Injuries
+probably deserve the same treatment as bans, but the replay has no fitness flags to test it on.
+
 ## What did not help
 
 From the two-season backtest:
@@ -176,7 +204,18 @@ From Let's Talk FPL's habits, tested on the two-season backtest and 2026/27 game
 | Defensive contribution from how often he cleared the bar, not his average | 2026/27 ranking −0.002, RMSE worse |
 | Fewer minutes for clubs in Europe (×0.95 or ×0.90) | Weekly ranking +0.001, but 5-week ranking −0.001 to −0.004 in 2025/26 and capture mixed |
 | Regressing per-90 xG above 0.5 and xA above 0.3 by half | Top-11 picks worse in both seasons (2% and 1% of resamples better) |
-| Halving the form swing | Ranking +0.004 in 2025/26 and RMSE better everywhere, but 2024/25 capture worse (0% and 3% of resamples better). Not taken up yet |
+| Halving the form swing | Ranking +0.004 in 2025/26 and RMSE better everywhere, but 2024/25 capture worse (0% and 3% of resamples better). Taken up in model 11 with two other changes |
+
+From the search for a less reactive model, on 2026/27 gameweeks 1–18 unless it says otherwise:
+
+| Idea | Result |
+|---|---|
+| Our record given a fixed 25% say against the market | Helped 2026/27, but weekly ranking 0.520 → 0.516 over the two past seasons (0% of resamples better) |
+| Our record given 75% or all of the say | Weekly ranking 0.484 → 0.478 and 0.470. Worse on every horizon |
+| Dropping transfer traffic | Weekly ranking 0.484 → 0.453 |
+| Form read from recent xG and xA, not points | Weekly ranking +0.001, slightly worse on the longer horizons |
+| Three past seasons, not one | No better |
+| Fewer minutes on four days' rest or less (×0.95 to ×0.75) | Ranking no better. Outfield regulars do play less on two or three days' rest (70 minutes against 75), but a flat cut lands on nearly everyone in the same week |
 
 ## Two past seasons
 
