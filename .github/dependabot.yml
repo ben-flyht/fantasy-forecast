@@ -10,6 +10,13 @@ updates:
     semver-major-days: 7
     semver-minor-days: 5
     semver-patch-days: 3
+  # One PR for the routine updates. Main only takes branches that are up to date, so
+  # separate PRs fall behind each other and stall. Majors still arrive on their own.
+  groups:
+    minor-and-patch:
+      update-types:
+      - minor
+      - patch
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
