@@ -830,6 +830,24 @@ class ExpectedPointsTest < ActiveSupport::TestCase
     assert lift > 2.0, "a rout takes far more off than a rush puts on"
   end
 
+  # How far the week's traffic moves him, over this many games.
+  def traffic(net, games:, **kept)
+    stats = { 1 => regular(owned: 10.0).merge(net.positive? ? { "transfers_in" => net } : { "transfers_out" => -net }) }
+    ExpectedPoints.call([ ranking(1) ], stats: stats, fixtures_by_team: { 1 => Array.new(games) { fixture } },
+                                        season_started: false, managers: 10_000_000, **kept)[1][:working][:transfers]
+  end
+
+  test "a horizon may let this week's transfers fade over the games ahead" do
+    assert_in_delta 1.1, traffic(100_000.0, games: 1, buying_kept: 0.5), 0.001, "the next game takes them in full"
+    assert_in_delta 1 + 0.1 * (1 + 0.5 + 0.25) / 3, traffic(100_000.0, games: 3, buying_kept: 0.5), 0.001
+    assert_in_delta 1 - 0.1 * (1 + 0.5 + 0.25) / 3, traffic(-100_000.0, games: 3, selling_kept: 0.5), 0.001
+  end
+
+  test "buying and selling fade separately, and not at all unless asked" do
+    assert_in_delta 0.9, traffic(-100_000.0, games: 3, buying_kept: 0.5), 0.001
+    assert_in_delta 1.1, traffic(100_000.0, games: 3), 0.001
+  end
+
   test "transfers say nothing until FPL publishes how many managers there are" do
     rankings = [ ranking(1), ranking(2) ]
     stats = { 1 => regular.merge("transfers_out" => 900_000.0), 2 => regular }

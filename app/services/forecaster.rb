@@ -53,7 +53,9 @@ class Forecaster < ApplicationService
   #    ten matches rather than five.
   # 12: over the longer horizons, a regular back from a spell out works his way back
   #    to the minutes he played before it, as far as his ownership vouches for him.
-  MODEL = 12
+  # 13: over the longer horizons, a week's transfers fade with each game further ahead
+  #    rather than counting in full until the last of them.
+  MODEL = 13
 
   RECENT_GAMEWEEKS = 3
 
