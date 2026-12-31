@@ -10,12 +10,6 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, gameweek_position_path(gameweek: 22, position: "forwards")
   end
 
-  test "on production, search engines may crawl the pack game so they see its noindex" do
-    get "/robots.txt"
-
-    assert_not_includes response.body, "Disallow: /play"
-  end
-
   test "robots.txt leaves the player pages open to search engines" do
     get "/robots.txt"
 
@@ -30,10 +24,13 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
     assert_empty shut_out, "robots.txt blocks #{player} with #{shut_out.join(', ')}"
   end
 
-  test "the sitemap does not list the pack game" do
-    get "/sitemap.xml"
+  test "the retired pack game sends anyone who still has a link to the front page" do
+    [ "/play", "/play/gameweeks/12", "/play/leaderboard/seasons", "/play/sign-in/abc", "/pack/gw3" ].each do |path|
+      get path
 
-    assert_no_match %r{/play[/<]}, response.body
+      assert_redirected_to "/", "#{path} should go home"
+      assert_response :moved_permanently
+    end
   end
 
   test "the sitemap offers a season page for every position" do

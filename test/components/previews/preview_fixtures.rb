@@ -140,8 +140,4 @@ module PreviewFixtures
       { gameweek: Fixture.new(6 + index, nil), opponent: team(opponents[index]), home: index.even?, points: score }
     end
   end
-
-  def card(key, fixtures: [ "FUL (H)" ])
-    Pack::Card.new(player: player(key), rank: 1, expected_points: 6.4, fixtures: fixtures)
-  end
 end
