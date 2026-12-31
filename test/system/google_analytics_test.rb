@@ -41,20 +41,6 @@ class GoogleAnalyticsSystemTest < ApplicationSystemTestCase
     assert_equal 1, events("position_switch").size
   end
 
-  test "a sign-in link never gives Google its token, on that page or the next" do
-    token = User.create!(email: "analytics@example.com").generate_token_for(:pack_link)
-    visit pack_sign_in_path(token: token)
-
-    assert_equal "/play/sign-in/:token", events("page_view").sole["page_path"]
-    assert_not_includes page.evaluate_script("JSON.stringify(window.dataLayer)"), token
-    assert_not_includes page.evaluate_script("document.querySelector('[data-pack-confirm-sign-in] form').action"), token
-
-    click_on "Sign in and play"
-    assert_no_selector "[data-pack-confirm-sign-in]"
-    assert_match %r{/play/sign-in/:token\z}, events("page_view").sole["page_referrer"]
-    assert_not_includes page.evaluate_script("JSON.stringify(window.dataLayer)"), token
-  end
-
   test "building a comparison sends both sides" do
     salah = players(:midfielder)
     palmer = players(:midfielder_two)

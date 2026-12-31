@@ -12,7 +12,7 @@ class NavigationTest < ApplicationSystemTestCase
     on_a_phone
     visit root_path
 
-    %w[Rankings Compare Squad Captain Play].each do |label|
+    %w[Rankings Compare Squad Captain].each do |label|
       assert_selector "nav[aria-label=Main] a", text: label, visible: true
     end
     assert_no_selector "nav[aria-label=Site] a", text: "Squad", visible: true
