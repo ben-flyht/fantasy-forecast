@@ -111,6 +111,17 @@ module History
       assert_not @season.stats(1)[10].key?(ExpectedPoints::RECENT_MINUTES)
     end
 
+    test "a week missed through a ban is left out of his minutes and his form" do
+      carded = rows.map { |row| row["element"] == "10" && row["round"] == "2" ? row.merge("red_cards" => "1") : row }
+      stats = Season.new(rows: carded, players: players, fixtures: fixtures, teams: teams,
+                         previous_players: previous_players).stats(4, 2)[10]
+
+      assert_equal 1.0, stats[ExpectedPoints::WEEKS_BANNED]
+      assert_in_delta 135.0 / 180, stats[ExpectedPoints::RECENT_MINUTES], 0.001, "gameweeks 1 and 2, not 2 and 3"
+      assert_in_delta 2.0, stats["form"]
+      assert_equal 0.0, @season.stats(4)[10][ExpectedPoints::WEEKS_BANNED]
+    end
+
     test "last season is matched on the player's code and read per 90" do
       stats = @season.stats(4)[10]
 
