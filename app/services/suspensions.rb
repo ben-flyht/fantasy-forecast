@@ -22,7 +22,7 @@ class Suspensions
   # => { player_id => [ gameweek fpl_id, ... ] }, for players who have missed any.
   def self.before(gameweek, players)
     finished = Gameweek.finished.where(fpl_id: ...gameweek.fpl_id)
-    club_weeks = weeks_played(finished)
+    club_weeks = Match.weeks_by_team(finished)
     records = carded_records(Statistic.where(player: players).joins(:gameweek).merge(finished))
 
     players.to_h { |player| [ player.id, served(records[player.id], club_weeks[player.team_id]) ] }.compact_blank
@@ -45,13 +45,7 @@ class Suspensions
               end
   end
 
-  def self.weeks_played(gameweeks)
-    Match.joins(:gameweek).merge(gameweeks).pluck("gameweeks.fpl_id", :home_team_id, :away_team_id)
-         .each_with_object(Hash.new { |all, id| all[id] = Set.new }) do |(week, *teams), all|
-           teams.each { |team_id| all[team_id] << week }
-         end
-  end
-  private_class_method :served, :carded_records, :weeks_played
+  private_class_method :served, :carded_records
 
   def initialize(appearances)
     @appearances = appearances.sort_by(&:week)

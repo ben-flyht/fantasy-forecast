@@ -53,4 +53,8 @@ class SeasonForecast < Forecaster
       [ player.id, flagged.fetch(player.id, 1.0) * MINUTES_KEPT.fetch(player.position, 1.0) ]
     end
   end
+
+  def comebacks(players)
+    Comeback.before(@gameweek, players)
+  end
 end

@@ -49,4 +49,8 @@ class UpcomingForecast < Forecaster
   def fitness(players)
     Availability.call(players, gameweeks: window)
   end
+
+  def comebacks(players)
+    Comeback.before(@gameweek, players)
+  end
 end

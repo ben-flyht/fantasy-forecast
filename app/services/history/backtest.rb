@@ -90,11 +90,16 @@ module History
     def forecast(variant, horizon, inputs, fixtures, span)
       settings = HORIZONS.fetch(horizon)
       fitness = (variant.fitness || settings[:fitness]).call(inputs, span)
-      context = inputs.slice(:stats, :season_started, :gameweeks_played, :managers, :movers)
       inputs[:rankings].group_by(&:position).each_with_object({}) do |(_, rankings), forecasts|
-        variant.engine.call(rankings, fixtures_by_team: fixtures, fitness: fitness, **context, **settings[:overrides])
+        variant.engine.call(rankings, fixtures_by_team: fixtures, fitness: fitness, **context(inputs, horizon), **settings[:overrides])
                .each { |id, result| forecasts[id] = result }
       end
+    end
+
+    def context(inputs, horizon)
+      read = %i[stats season_started gameweeks_played managers movers]
+      read << :comebacks unless horizon == "gameweek"
+      inputs.slice(*read)
     end
 
     def inputs(round, recent_gameweeks)
