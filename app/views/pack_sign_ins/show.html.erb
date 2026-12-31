@@ -5,7 +5,8 @@
   <%= render CalloutComponent.new(eyebrow: "Signing in as #{@user.email}", title: "Your pack is ready.", tone: :dark,
                                   data: { pack_confirm_sign_in: true }) do %>
     <p>This keeps you signed in on this device.</p>
-    <%= form_with url: pack_sign_in_path(token: params[:token]), method: :post, class: "mt-5", data: { turbo: false } do %>
+    <%= form_with url: confirm_pack_sign_in_path, class: "mt-5", data: { turbo: false } do %>
+      <%= hidden_field_tag :token, params[:token], id: nil %>
       <%= render ButtonComponent.new(label: "Sign in and play", variant: :inverse, size: :md, type: "submit") %>
     <% end %>
   <% end %>

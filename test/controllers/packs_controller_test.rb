@@ -22,7 +22,7 @@ class PacksControllerTest < ActionDispatch::IntegrationTest
 
   def sign_in(email: "ana@example.com", first_name: "Ana", last_name: "Lopes")
     user = User.create!(email: email, first_name: first_name, last_name: last_name)
-    post pack_sign_in_path(token: user.generate_token_for(:pack_link))
+    post confirm_pack_sign_in_path, params: { token: user.generate_token_for(:pack_link) }
     user
   end
 
@@ -77,15 +77,16 @@ class PacksControllerTest < ActionDispatch::IntegrationTest
     token = user.generate_token_for(:pack_link)
     get pack_sign_in_path(token: token)
     assert_select "[data-pack-confirm-sign-in] button[type=submit]", text: "Sign in and play"
+    assert_select "[data-pack-confirm-sign-in] form[action=?]", confirm_pack_sign_in_path
     get weekly_pack_path(gameweek: 1)
     assert_redirected_to pack_landing_path, "opening the link alone does not sign you in"
 
-    post pack_sign_in_path(token: token)
+    post confirm_pack_sign_in_path, params: { token: token }
     follow_redirect!
     assert_redirected_to weekly_pack_path(gameweek: 1)
 
     delete pack_sign_out_path
-    post pack_sign_in_path(token: token)
+    post confirm_pack_sign_in_path, params: { token: token }
     assert_redirected_to pack_landing_path
     assert_equal "That link has expired or has already been used. Ask for a new one below.", flash[:alert]
   end
@@ -95,7 +96,7 @@ class PacksControllerTest < ActionDispatch::IntegrationTest
     token = user.generate_token_for(:pack_link)
 
     travel 61.minutes do
-      post pack_sign_in_path(token: token)
+      post confirm_pack_sign_in_path, params: { token: token }
       assert_redirected_to pack_landing_path
       assert_match(/expired/, flash[:alert])
     end
