@@ -28,10 +28,13 @@ module History
       "gameweek" => { weeks: 1, overrides: {}, fitness: FULLY_FIT },
       "upcoming" => { weeks: Horizon::WINDOW, fitness: FULLY_FIT,
                       overrides: { clamp_width: UpcomingForecast::CLAMP_WIDTH,
-                                   new_club_minutes: UpcomingForecast::NEW_CLUB_MINUTES } },
+                                   new_club_minutes: UpcomingForecast::NEW_CLUB_MINUTES,
+                                   buying_kept: UpcomingForecast::BUYING_KEPT } },
       "season" => { weeks: nil, fitness: SEASON_KEPT,
                     overrides: { clamp_width: SeasonForecast::CLAMP_WIDTH,
-                                 new_club_minutes: SeasonForecast::NEW_CLUB_MINUTES } }
+                                 new_club_minutes: SeasonForecast::NEW_CLUB_MINUTES,
+                                 buying_kept: SeasonForecast::TRAFFIC_KEPT,
+                                 selling_kept: SeasonForecast::TRAFFIC_KEPT } }
     }.freeze
 
     SEASON_LEFT = 10
@@ -90,11 +93,16 @@ module History
     def forecast(variant, horizon, inputs, fixtures, span)
       settings = HORIZONS.fetch(horizon)
       fitness = (variant.fitness || settings[:fitness]).call(inputs, span)
-      context = inputs.slice(:stats, :season_started, :gameweeks_played, :managers, :movers)
       inputs[:rankings].group_by(&:position).each_with_object({}) do |(_, rankings), forecasts|
-        variant.engine.call(rankings, fixtures_by_team: fixtures, fitness: fitness, **context, **settings[:overrides])
+        variant.engine.call(rankings, fixtures_by_team: fixtures, fitness: fitness, **context(inputs, horizon), **settings[:overrides])
                .each { |id, result| forecasts[id] = result }
       end
+    end
+
+    def context(inputs, horizon)
+      read = %i[stats season_started gameweeks_played managers movers]
+      read << :comebacks unless horizon == "gameweek"
+      inputs.slice(*read)
     end
 
     def inputs(round, recent_gameweeks)

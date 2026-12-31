@@ -166,6 +166,62 @@ The gains are small, and about 30 variants were tried on 2026/27 before these th
 settled on the past seasons, so neither half is a clean test. Error falls every time. Injuries
 probably deserve the same treatment as bans, but the replay has no fitness flags to test it on.
 
+**Working back from a spell out** (model 12). João Pedro (£7.8m, 38% owned) missed eight gameweeks
+running, came back with 28, 65 and 10 minutes, and was forecast 63 minutes a match for the rest of
+2026/27. Over three seasons, outfield players averaging 75 minutes or more who then missed two or
+more matches came back like this:
+
+| | 1st match back | 2nd | 3rd to 8th |
+|---|---|---|---|
+| Owned by 10% or more (21 spells) | 57 | 70 | 67–72 |
+| Everybody (294 spells) | 50–52 | 57–60 | mostly 49–60, lower late in 2026/27's small sample |
+
+Most never quite get back to what they were. The ones the game holds do. So on the 5-week and season
+horizons, a returning regular (`Comeback`) builds back to his old minutes over three matches
+(`MATCHES_TO_RETURN`), as far as his ownership vouches for him: fully at 10%, and less at the cheap
+end. For returners owned by 10% or more, forecast minutes go from 68 to 78 over 5 weeks (they played
+77) and from 54 to 63 over the season (they played 66).
+
+| Seasons | Horizon | Ranking | Capture | RMSE | Likelihood ranking is better |
+|---|---|---|---|---|---|
+| 2024/25 and 2025/26 | 5 weeks | 0.5610 → 0.5619 | 71.7% → 71.7% | 8.35 → 8.35 | 98% |
+| 2024/25 and 2025/26 | Rest of season | 0.5758 → 0.5769 | 79.6% → 79.6% | 28.10 → 28.02 | 97% |
+| 2026/27, gameweeks 1–18 | 5 weeks | 0.5571 → 0.5561 | 72.3% → 72.3% | 8.37 → 8.37 | 4% |
+| 2026/27, gameweeks 1–18 | Rest of season (9 rounds) | 0.5476 → 0.5467 | 76.1% → 76.1% | 19.94 → 19.94 | 29% |
+
+It touches few players, so the totals hardly move, and the popular returners behind the season figure
+are 12 players. The 1-week horizon is left alone: the same change made no difference to it in the past
+seasons and cost 0.0015 of ranking in 2026/27. An injury is not told apart from a lost place, which
+production's stored fitness flags could do.
+
+**Transfers that fade** (model 13). A week's buying and selling was applied in full to every game
+left, so Elvedi scored 14, was bought heavily, and was given 15% extra until May. Over the rest of a
+season, players bought heavily fall short of what that says and players sold heavily beat it. In
+points a week:
+
+| Season horizon | Forecast before | After | Scored |
+|---|---|---|---|
+| Traffic adds 10% or more, 2024/25 | 2.97 | 2.68 | 2.66 |
+| Traffic adds 10% or more, 2025/26 | 3.15 | 2.85 | 2.92 |
+| Traffic takes 10% or more, 2024/25 | 1.76 | 2.13 | 2.34 |
+| Traffic takes 10% or more, 2025/26 | 1.82 | 2.20 | 2.37 |
+
+So the traffic counts in full for the next game and keeps four fifths of its force with each game
+after it. On the season horizon that is buying and selling (`SeasonForecast::TRAFFIC_KEPT`). Over 5
+weeks it is buying alone (`UpcomingForecast::BUYING_KEPT`), because selling is usually news and still
+holds. The 1-week horizon is unchanged.
+
+| Seasons | Horizon | Ranking | Capture | RMSE | Likelihood ranking is better |
+|---|---|---|---|---|---|
+| 2024/25 and 2025/26 | 5 weeks | 0.562 → 0.562 | 71.7% → 71.9% | 8.35 → 8.29 | 57% |
+| 2024/25 and 2025/26 | Rest of season | 0.577 → 0.588 | 79.6% → 80.2% | 28.0 → 27.1 | 100% |
+| 2026/27, gameweeks 1–18 | 5 weeks | 0.556 → 0.556 | 72.3% → 72.6% | 8.37 → 8.33 | 45% |
+| 2026/27, gameweeks 1–18 | Rest of season (9 rounds) | 0.547 → 0.537 | 76.1% → 73.8% | 19.9 → 19.8 | 0% |
+
+2026/27 disagrees on the season horizon: ranking was lower from eight of its nine rounds. Those rounds
+overlap and all end at gameweek 18, so two full seasons were given more weight. It should be looked at
+again once this season has more of them.
+
 ## What did not help
 
 From the two-season backtest:
@@ -216,6 +272,24 @@ From the search for a less reactive model, on 2026/27 gameweeks 1–18 unless it
 | Form read from recent xG and xA, not points | Weekly ranking +0.001, slightly worse on the longer horizons |
 | Three past seasons, not one | No better |
 | Fewer minutes on four days' rest or less (×0.95 to ×0.75) | Ranking no better. Outfield regulars do play less on two or three days' rest (70 minutes against 75), but a flat cut lands on nearly everyone in the same week |
+
+For players back from a spell out, on all three seasons:
+
+| Idea | Result |
+|---|---|
+| Leaving the matches he missed out of his record, as for a ban | Past seasons' weekly ranking +0.004, but 2026/27 5-week ranking −0.003, and minutes 16 too high the week he returns |
+| Reading form only over matches he played in | Past seasons' season ranking −0.002, 5-week top 11 worse |
+| Letting ownership alone vouch for up to 95% of a match | Past seasons' season ranking +0.0015, but 2026/27 weekly ranking 0.491 → 0.485 |
+| Giving every returner 85% of his old minutes over the season | Season ranking −0.0005 in past seasons and −0.001 in 2026/27 |
+
+On fading transfers, and on players taken off early, on all three seasons:
+
+| Idea | Result |
+|---|---|
+| Fading selling as well as buying over 5 weeks | Ranking 0.562 → 0.560 in past seasons and 0.556 → 0.552 in 2026/27 |
+| Keeping half with each game, not four fifths | Season ranking 0.587 against 0.588 in past seasons, and 0.525 against 0.537 in 2026/27 |
+| Fading only buying over the season | Past seasons 0.577 → 0.581, 2026/27 0.547 → 0.548. The cautious choice, for a third of the gain |
+| Leaving out a start that ended by half-time, as an injury | Weekly ranking 0.5205 → 0.5190. Those players average 45 minutes in their next match, and the ones who play it average 71, which is what they were already forecast |
 
 ## Two past seasons
 
