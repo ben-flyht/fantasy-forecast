@@ -11,7 +11,6 @@ module StatGlossary
     points_per_90: Term.new(label: "Points per 90", definition: "Points scored for every 90 minutes on the pitch."),
     minutes: Term.new(label: "Minutes"),
     starts: Term.new(label: "Starts"),
-    goals: Term.new(label: "Goals"),
     goals_per_90: Term.new(label: "Goals per 90"),
     assists: Term.new(label: "Assists"),
     expected_goals_per_90: Term.new(
@@ -21,10 +20,6 @@ module StatGlossary
     expected_assists_per_90: Term.new(
       label: "xA per 90",
       definition: "Expected assists: how many assists his passes would usually produce, per 90 minutes."
-    ),
-    penalties: Term.new(
-      label: "Penalties",
-      definition: "Where he stands in his club's order for taking penalties. 1st is the regular taker."
     ),
     clean_sheets_per_90: Term.new(
       label: "Clean sheets per 90",
@@ -41,9 +36,7 @@ module StatGlossary
       definition: "Clearances, blocks, interceptions, tackles and recoveries. 2 points for 10 in a match for " \
                   "defenders, 12 for midfielders and forwards."
     ),
-    bonus: Term.new(label: "Bonus", definition: "Up to 3 points a match for the best performers on the day."),
-    yellow_cards: Term.new(label: "Yellow cards"),
-    red_cards: Term.new(label: "Red cards")
+    bonus: Term.new(label: "Bonus", definition: "Up to 3 points a match for the best performers on the day.")
   }.freeze
 
   def self.fetch(key)
