@@ -127,6 +127,15 @@
   <p class="mt-3 text-sm text-body"><%= note %></p>
 <% end %>
 
+<%# Most people arrive here from a search and leave with one answer. This is where the
+    rest of the answers are, offered while they are still looking at the first. %>
+<nav class="mt-4 flex flex-wrap gap-2" aria-label="Rankings for these players">
+  <% comparison_rankings_links(@comparison, horizon: reach, gameweek: @gameweek).each do |label, url| %>
+    <%= render ButtonComponent.new(label: label, href: url,
+          data: { action: "analytics#track", analytics_event_param: "comparison_rankings_click" }) %>
+  <% end %>
+</nav>
+
 <%# The performance underneath the answer, so a manager weighing a trade can see the
     numbers people actually compare on. Last season's until this one is under way. %>
 <% if @stats.any? %>
