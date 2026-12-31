@@ -28,10 +28,13 @@ module History
       "gameweek" => { weeks: 1, overrides: {}, fitness: FULLY_FIT },
       "upcoming" => { weeks: Horizon::WINDOW, fitness: FULLY_FIT,
                       overrides: { clamp_width: UpcomingForecast::CLAMP_WIDTH,
-                                   new_club_minutes: UpcomingForecast::NEW_CLUB_MINUTES } },
+                                   new_club_minutes: UpcomingForecast::NEW_CLUB_MINUTES,
+                                   buying_kept: UpcomingForecast::BUYING_KEPT } },
       "season" => { weeks: nil, fitness: SEASON_KEPT,
                     overrides: { clamp_width: SeasonForecast::CLAMP_WIDTH,
-                                 new_club_minutes: SeasonForecast::NEW_CLUB_MINUTES } }
+                                 new_club_minutes: SeasonForecast::NEW_CLUB_MINUTES,
+                                 buying_kept: SeasonForecast::TRAFFIC_KEPT,
+                                 selling_kept: SeasonForecast::TRAFFIC_KEPT } }
     }.freeze
 
     SEASON_LEFT = 10
