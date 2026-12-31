@@ -48,9 +48,15 @@ class Forecaster < ApplicationService
   #    opens as the window fills rather than being a fifth from the first week. A
   #    signing's new-club cap falls on the minutes he played elsewhere and not on
   #    the ones he has played here.
-  MODEL = 10
+  # 11: a week missed through a ban is not a week out of the side, in his minutes or
+  #    in his form; a recent run says half as much; and last season is believed for
+  #    ten matches rather than five.
+  MODEL = 11
 
   RECENT_GAMEWEEKS = 3
+
+  # What FPL reads a player's form over.
+  FORM_WINDOW = 30.days
 
   def initialize(gameweek: nil)
     @gameweek = gameweek || Gameweek.next_gameweek
@@ -219,20 +225,65 @@ class Forecaster < ApplicationService
   def stats_for(players)
     stats = record_of(players)
     fitness_of(players).each { |player_id, reading| stats[player_id].merge!(reading) }
-    recent_minutes(players).each { |player_id, share| stats[player_id][ExpectedPoints::RECENT_MINUTES] = share }
+    read_around_bans(stats, players)
+  end
+
+  # A week he was banned for is not a week he was left out, so his recent minutes
+  # and his form are both read over the weeks he was free to play.
+  def read_around_bans(stats, players)
+    bans = Suspensions.before(@gameweek, players)
+    recent_minutes(players, bans).each { |player_id, share| stats[player_id][ExpectedPoints::RECENT_MINUTES] = share }
+    bans.each { |player_id, weeks| stats[player_id].merge!(excused(stats[player_id], weeks)) }
     stats
   end
 
-  def recent_minutes(players)
-    weeks = recent_gameweeks
-    return {} if weeks.empty?
+  # The share of the last few gameweeks' football he played, reaching further back
+  # to make up the number where he was banned for any of them.
+  def recent_minutes(players, bans)
+    free = players.to_h { |player| [ player.id, recent_gameweeks_without(bans[player.id]) ] }.compact_blank
+    played = minutes_in(free.values.flatten.uniq, free.keys)
+    free.to_h { |player_id, weeks| [ player_id, share_of_football(played.values_at(*[ player_id ].product(weeks))) ] }
+  end
 
-    played = Statistic.where(player_id: players.map(&:id), type: "minutes", gameweek_id: weeks).group(:player_id).sum(:value)
-    players.to_h { |player| [ player.id, played[player.id].to_f / (weeks.size * ExpectedPoints::FULL_MATCH) ] }
+  def share_of_football(minutes)
+    minutes.sum(&:to_f) / (minutes.size * ExpectedPoints::FULL_MATCH)
+  end
+
+  def minutes_in(gameweek_ids, player_ids)
+    Statistic.where(player_id: player_ids, type: "minutes", gameweek_id: gameweek_ids)
+             .group(:player_id, :gameweek_id).sum(:value)
   end
 
   def recent_gameweeks
-    Gameweek.finished.where(fpl_id: (@gameweek.fpl_id - RECENT_GAMEWEEKS)...@gameweek.fpl_id).pluck(:id)
+    finished_weeks.select { |week, _| week >= @gameweek.fpl_id - RECENT_GAMEWEEKS }.values
+  end
+
+  def recent_gameweeks_without(banned)
+    finished_weeks.except(*banned).values.last(recent_gameweeks.size)
+  end
+
+  # => { fpl_id => id }, oldest first.
+  def finished_weeks
+    @finished_weeks ||= finished_before.order(:fpl_id).pluck(:fpl_id, :id).to_h
+  end
+
+  def finished_before
+    Gameweek.finished.where(fpl_id: ...@gameweek.fpl_id)
+  end
+
+  # What a ban did to his record, undone. FPL's form is points per match over
+  # thirty days and counts the matches he was banned for as noughts, so it is
+  # shared out again over the ones he could have played.
+  def excused(stats, banned)
+    excuse = { ExpectedPoints::WEEKS_BANNED => banned.size.to_f }
+    free = (form_weeks - banned).size
+    return excuse if stats["form"].nil? || free.zero?
+
+    excuse.merge("form" => stats["form"] * form_weeks.size / free)
+  end
+
+  def form_weeks
+    @form_weeks ||= finished_before.where(start_time: (@gameweek.start_time - FORM_WINDOW)..).pluck(:fpl_id)
   end
 
   def record_of(players)
