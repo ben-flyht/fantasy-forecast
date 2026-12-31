@@ -22,7 +22,7 @@ module PlayersHelper
 
   def player_meta_forecast(forecast)
     horizon = Horizon.find(forecast[:horizon]).label(gameweek: forecast[:gameweek])
-    points = "#{format('%.1f', forecast[:score].to_f)} expected points for #{horizon}"
+    points = "#{weekly_points(forecast[:score].to_f, forecast[:horizon])} #{points_unit(forecast[:horizon])} for #{horizon}"
     forecast[:grade] == TierCalculator::UNGRADED ? points : "#{points}, graded #{forecast[:grade]}"
   end
 end

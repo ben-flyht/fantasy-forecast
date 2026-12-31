@@ -30,7 +30,7 @@ class PlayerOptionsComponent < ViewComponent::Base
   end
 
   def points_label
-    horizon == "season" ? "Rest of season" : "This week"
+    Horizon.find(horizon).total? ? "Points a week" : "This week"
   end
 
   # Where he comes in the field being compared, said plainly. It is the answer to
@@ -72,9 +72,5 @@ class PlayerOptionsComponent < ViewComponent::Base
     entry.score >= score
   end
 
-  def points(entry)
-    return "—" if entry.score.nil?
-
-    format("%.1f", entry.score)
-  end
+  def points(entry) = helpers.weekly_points(entry.score, horizon)
 end

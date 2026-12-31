@@ -14,7 +14,7 @@
 <% starters = %w[goalkeeper defender midfielder forward].flat_map { |position| @squad.starters_in(position) } %>
 <% names = (starters + @squad.bench).index_with { |pick| card_pick_name(@players[pick["player_id"]], captain: pick == captain) } %>
 <% sheet = ShareCard::TeamSheet.new(starters: starters, bench: @squad.bench, names: names) %>
-<% total = @squad.expected_points.round %>
+<% unit = @squad.reach.total? ? [ "POINTS", "A WEEK" ] : [ "EXPECTED", "POINTS" ] %>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
      width="<%= ShareCard::WIDTH %>" height="<%= ShareCard::SQUARE %>"
      viewBox="0 0 <%= ShareCard::WIDTH %> <%= ShareCard::SQUARE %>"
@@ -44,13 +44,13 @@
 
   <% figure = 150 %>
   <text x="48" y="300" fill="<%= theme[:ink] %>" font-size="<%= figure %>" font-weight="800"
-        letter-spacing="-6"><%= total %></text>
+        letter-spacing="-6"><%= squad_points(@squad) %></text>
   <%# Under the figure rather than beside it. Two lines, because at the floor the words
       are 414 wide and the column beside the photograph is 292. %>
   <text x="48" y="352" fill="<%= theme[:ink] %>" font-size="<%= sheet_geometry::FLOOR %>"
-        font-weight="800" letter-spacing="1">EXPECTED</text>
+        font-weight="800" letter-spacing="1"><%= unit.first %></text>
   <text x="48" y="396" fill="<%= theme[:ink] %>" font-size="<%= sheet_geometry::FLOOR %>"
-        font-weight="800" letter-spacing="1">POINTS</text>
+        font-weight="800" letter-spacing="1"><%= unit.last %></text>
 
   <% if (hero = card_photo(@players[captain&.dig("player_id")])) %>
     <image xlink:href="<%= hero %>" x="-44" y="450"

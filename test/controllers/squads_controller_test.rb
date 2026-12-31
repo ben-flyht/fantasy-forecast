@@ -41,6 +41,15 @@ class SquadsControllerTest < ActionDispatch::IntegrationTest
     assert_select "title", /Rest of Season/
   end
 
+  test "a season squad is worth so many points a week, not a season's total" do
+    Gameweek.create!(fpl_id: 2, name: "Gameweek 2", start_time: 10.days.from_now)
+    build_squad(horizon: "season")
+    get season_squad_path
+
+    assert_select "body", text: /Expected points a week/
+    assert_select "body", text: /on 29 expected points a week/
+  end
+
   # Pre-season, and for a few minutes after a new gameweek turns over, there is no
   # squad yet. That is a quiet page, not an error.
   test "it says so plainly when no squad has been written" do

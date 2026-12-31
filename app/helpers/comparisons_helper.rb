@@ -31,6 +31,11 @@ module ComparisonsHelper
     unforecast_line(head_to_head) unless head_to_head.forecast?
   end
 
+  # What the bare numbers on the cards are, where they are not simply this week's points.
+  def weekly_note(head_to_head)
+    horizon_line(head_to_head) if head_to_head.forecast? && Horizon.find(head_to_head.horizon).total?
+  end
+
   # Named the way the rest of the site names them.
   #
   # FPL squeezes a name into one narrow column and we have room to undo it, which
@@ -67,28 +72,17 @@ module ComparisonsHelper
       "that reason alone. This is not a like-for-like question."
   end
 
-  # The big number on a card: what he is expected to score over the horizon being
-  # read, as it stands.
-  #
-  # It used to be divided back down to a single week so that every horizon read on
-  # the scale the grades are struck on. That answered a question nobody asks. A
-  # manager looking at five gameweeks wants to know what five gameweeks are worth,
-  # and one looking at the season wants the season. It also had the card quietly
-  # disagreeing with the sentence beneath it, which has always quoted the total.
-  #
-  # The grade next to it is still read from the week, because a grade is a mark out
-  # of ten and has to mean the same thing at every distance. See HeadToHead#weekly.
-  def headline_points(side)
-    return unless side.forecast?
-
-    card_points(side.score)
+  # The big number on a card: what he is expected to score a week, over the horizon being
+  # read. The grade next to it is struck on the same week. See HeadToHead#weekly.
+  def headline_points(side, horizon)
+    weekly_points(side.score, horizon) if side.forecast?
   end
 
   # One player of a comparison in the terms the compact card asks for, so the sides are
   # drawn by the component the rankings are drawn by and cannot look like a different
   # site. The headline is the points, because a place in a position table is not what
   # these players are being weighed on.
-  def comparison_card_arguments(member)
+  def comparison_card_arguments(member, horizon)
     {
       ranking: ConsensusRanking::Ranking.new(
         player_id: member.player.id, team_id: member.player.team_id, position: member.player.position,
@@ -96,7 +90,7 @@ module ComparisonsHelper
       ),
       player: member.player,
       facts: { "now_cost" => member.cost, "selected_by_percent" => member.ownership },
-      leading: headline_points(member) || "—"
+      leading: headline_points(member, horizon) || "—"
     }
   end
 
@@ -118,13 +112,13 @@ module ComparisonsHelper
 
   def scores_line(head_to_head)
     named = head_to_head.sides.sort_by { |side| -side.score }
-                        .map { |side| "#{side_name(side)} #{format('%.1f', side.score)}" }
+                        .map { |side| "#{side_name(side)} #{weekly_points(side.score, head_to_head.horizon)}" }
                         .join(", ")
     "#{named}."
   end
 
   def horizon_line(head_to_head)
-    "Expected points for #{Horizon.find(head_to_head.horizon).span}."
+    "#{points_unit(head_to_head.horizon, 'Expected points')} for #{Horizon.find(head_to_head.horizon).span}."
   end
 
   # A player we cannot forecast is not a player we rate at nought, and the page

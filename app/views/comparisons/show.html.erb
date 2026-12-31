@@ -67,9 +67,9 @@
           <div class="mb-2 flex items-start justify-between gap-2 rounded-control bg-surface-muted px-3 py-2">
             <div class="min-w-0">
               <p class="whitespace-nowrap text-figure tabular-nums text-ink sm:text-headline">
-                <%= headline_points(side) || "—" %>
+                <%= headline_points(side, @head_to_head.horizon) || "—" %>
               </p>
-              <p class="mt-1 text-xs leading-tight text-muted">expected points</p>
+              <p class="mt-1 text-xs leading-tight text-muted"><%= points_unit(@head_to_head.horizon) %></p>
             </div>
             <% if side.cost %>
               <div class="min-w-0 text-right">
@@ -95,7 +95,7 @@
                           data: { action: "analytics#track", analytics_event_param: "player_card_click", analytics_player_param: member.player.to_param },
                           class: "group block cursor-pointer rounded-card transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-line-emphasis",
                           aria: { label: "#{member.player.display_name}'s forecast in full" } do %>
-                <%= render PlayerCompactCardComponent.new(**comparison_card_arguments(member)) %>
+                <%= render PlayerCompactCardComponent.new(**comparison_card_arguments(member, @head_to_head.horizon)) %>
               <% end %>
               <%# A cross on every card, a side of one included: taking the last player off
                   a side empties it to its box so somebody else can take his place. %>
@@ -120,9 +120,9 @@
 </div>
 
 <%# The cards say who and by how much. The only things left to say are what they
-    cannot: that a pick is marginal, that there is no forecast behind it, or that the
+    cannot: that the numbers are a week's worth, that a pick is marginal, that there is no forecast behind it, or that the
     two sides were never a fair question in the first place. %>
-<% notes = [ comparison_note(@head_to_head), uneven_note(@head_to_head) ].compact %>
+<% notes = [ weekly_note(@head_to_head), comparison_note(@head_to_head), uneven_note(@head_to_head) ].compact %>
 <% notes.each do |note| %>
   <p class="mt-3 text-sm text-body"><%= note %></p>
 <% end %>
@@ -148,7 +148,7 @@
     Every player here is forecast the same way: their price and how many managers own them lead,
     weighed against minutes, recent form, expected goals and assists, and who they are playing.
     <%= reach.total? ?
-        "Scores over more than one gameweek are totals, so they are read as the week they average to before they are graded." :
+        "Scores over more than one gameweek are shown as what they come to a week, which is also how they are graded." :
         "The score is the points we expect from the coming gameweek alone." %>
     <% if @head_to_head.close? %>
       The gap here is under <%= number_with_precision(@head_to_head.close_enough, precision: 2) %> of a

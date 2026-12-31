@@ -2,6 +2,7 @@ require "test_helper"
 
 class PlayersHelperTest < ActionView::TestCase
   include ApplicationHelper
+  include PointsHelper
 
   setup do
     @player = players(:midfielder)

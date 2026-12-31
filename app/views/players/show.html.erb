@@ -59,7 +59,7 @@
         <%= render StatComponent.new(label: "Grade", value: @forecast[:grade], size: :xl) %>
       <% end %>
       <% if @forecast[:score] %>
-        <%= render StatComponent.new(label: "Expected points for #{reach.span}", value: format("%.1f", @forecast[:score]), size: :xl) %>
+        <%= render StatComponent.new(label: "#{points_unit(reach, 'Expected points')} for #{reach.span}", value: weekly_points(@forecast[:score], reach), size: :xl) %>
       <% end %>
     </dl>
 
