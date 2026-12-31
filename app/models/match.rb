@@ -15,6 +15,14 @@ class Match < ApplicationRecord
       end
   end
 
+  # Which of these gameweeks each team had a match in, as { team_id => { fpl_id, ... } }.
+  def self.weeks_by_team(gameweeks)
+    joins(:gameweek).merge(gameweeks).pluck("gameweeks.fpl_id", :home_team_id, :away_team_id)
+      .each_with_object(Hash.new { |teams, id| teams[id] = Set.new }) do |(week, *playing), teams|
+        playing.each { |team_id| teams[team_id] << week }
+      end
+  end
+
   # FPL's official fixture difficulty rating (1 easiest, 5 hardest) for the given
   # team in this match. The API rates each side separately.
   def difficulty_for(team_id)

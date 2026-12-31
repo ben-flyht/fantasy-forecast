@@ -81,6 +81,24 @@ class UpcomingForecastTest < ActiveSupport::TestCase
            "he misses one week of five, not all of them"
   end
 
+  test "a popular regular easing back is given longer minutes over the window than for the coming week" do
+    returning = player_with_record(fpl_id: 8301)
+    player_with_record(fpl_id: 8302).statistics.find_by(type: "now_cost").update!(value: 45)
+    returning.statistics.find_by(type: "season_minutes").update!(value: 300)
+    returning.statistics.where(type: "last_season_minutes").destroy_all
+    Gameweek.where(fpl_id: 1..6).update_all(is_finished: true, is_next: false)
+    [ 90, 90, 90, 0, 0, 30 ].each.with_index(1) do |minutes, week|
+      Statistic.create!(player: returning, gameweek: Gameweek.find_by(fpl_id: week), type: "minutes", value: minutes)
+    end
+    coming = @weeks[6].tap { |week| week.update!(is_next: true) }
+
+    [ WeeklyForecast, UpcomingForecast ].each { |forecaster| forecaster.call(gameweek: coming) }
+
+    weekly, upcoming = %w[gameweek upcoming].map { |horizon| Forecast.find_by(player: returning, horizon: horizon).working["minutes"] }
+    assert_operator upcoming, :>, weekly + 10
+    assert_operator upcoming, :<=, 90
+  end
+
   # In May there is no five-week run left, and the horizon has to mean whatever is
   # actually there rather than refusing or reaching for weeks that do not exist.
   test "a season with less football left than the window forecasts what is there" do

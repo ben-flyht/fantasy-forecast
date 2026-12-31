@@ -51,7 +51,9 @@ class Forecaster < ApplicationService
   # 11: a week missed through a ban is not a week out of the side, in his minutes or
   #    in his form; a recent run says half as much; and last season is believed for
   #    ten matches rather than five.
-  MODEL = 11
+  # 12: over the longer horizons, a regular back from a spell out works his way back
+  #    to the minutes he played before it, as far as his ownership vouches for him.
+  MODEL = 12
 
   RECENT_GAMEWEEKS = 3
 
@@ -178,7 +180,8 @@ class Forecaster < ApplicationService
       gameweeks_played: gameweeks_played,
       managers: total_managers,
       movers: movers,
-      fitness: fitness(players)
+      fitness: fitness(players),
+      comebacks: comebacks(players)
     }.merge(model_overrides)
   end
 
@@ -186,6 +189,12 @@ class Forecaster < ApplicationService
   # so nothing is passed and the model reads the flag. A horizon long enough for
   # an injury to heal has to ask a different question, and its subclass says so.
   def fitness(_players)
+    {}
+  end
+
+  # Who is working his way back from a spell out. Nobody, for one week: what he is
+  # playing now answers that. A longer horizon has time for him to get there.
+  def comebacks(_players)
     {}
   end
 
