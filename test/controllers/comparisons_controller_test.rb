@@ -96,6 +96,20 @@ class ComparisonsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-comparison-card][data-pick=true]", text: /Palmer/
   end
 
+  test "a longer horizon is said as points a week, on the card and in the sentence" do
+    Gameweek.create!(fpl_id: 990, name: "A later week", start_time: 20.weeks.from_now)
+    weeks = Horizon.find("season").divisor
+    assert weeks > 1
+    Forecast.create!(player: @salah, gameweek: @gameweek, score: 4.0 * weeks, rank: 1, horizon: "season")
+    Forecast.create!(player: @palmer, gameweek: @gameweek, score: 6.0 * weeks, rank: 2, horizon: "season")
+
+    get comparison_path(pair: pair, horizon: "season")
+
+    assert_select "[data-comparison-card][data-pick=true]", text: /6\.0/
+    assert_select "meta[name=description][content*=?]", "Expected points a week for the rest of the season."
+    assert_select "main p", text: "Expected points a week for the rest of the season."
+  end
+
   test "the hub offers the arguments worth having" do
     get comparisons_path
 

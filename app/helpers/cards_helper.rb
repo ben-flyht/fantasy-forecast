@@ -64,22 +64,4 @@ module CardsHelper
   def card_colour(team)
     team&.color || Team::DEFAULT_COLOR
   end
-
-  # Past this, the decimal goes. A tenth of a point separates two players over one
-  # gameweek and means nothing over thirty-eight, and a long number set at 112 point
-  # runs into the artwork beside it.
-  WHOLE_POINTS = 100
-
-  # What a card is expected to score over the horizon it is drawn for, as it stands.
-  #
-  # It used to be divided back to the week it averages, so that every distance read
-  # on the scale the grades are struck on. That answered a question nobody asks: a
-  # manager looking at five gameweeks wants to know what five gameweeks are worth.
-  # The grade beside it still comes from the week, because a grade is a mark out of
-  # ten and has to mean the same thing at every distance.
-  def card_points(score)
-    return "—" if score.nil?
-
-    score >= WHOLE_POINTS ? score.round.to_s : format("%.1f", score)
-  end
 end

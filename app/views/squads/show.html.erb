@@ -25,7 +25,7 @@
   <div class="mb-group">
     <%= render StatStripComponent.new(stats: [
           [ "Formation", @squad.formation ],
-          [ "Expected points", @squad.expected_points.round ],
+          [ points_unit(@squad.reach, "Expected points"), squad_points(@squad) ],
           [ "Spent", player_price(@squad.cost) ],
           [ "In the bank", player_price(@squad.banked) ]
         ]) %>
@@ -39,7 +39,7 @@
                                     url: player_path(captain_player), class: "mb-section") do %>
       <p>
         <%= captain_player.team&.name %>, and the highest forecast in the squad on
-        <%= format("%.1f", captain_pick["expected_points"].to_f) %> expected points. The armband doubles
+        <%= weekly_points(captain_pick["expected_points"], @squad.reach) %> <%= points_unit(@squad.reach) %>. The armband doubles
         whatever he scores, so it belongs on the player expected to score most.
         <%= link_to "See every captain option in the game", captain_path, class: "text-link" %>.
       </p>
@@ -76,14 +76,14 @@
 
   <%= render FaqComponent.new(title: "FPL Squad FAQ", pairs: [
         [ "What is the best FPL squad right now?",
-          "A #{@squad.formation} on #{@squad.expected_points.round} expected points for #{horizon_label.downcase}, counting the captain twice as FPL does, spending #{player_price(@squad.cost)} of the #{player_price(SquadOptimiser::BUDGET)} budget and leaving #{player_price(@squad.banked)} in the bank. The fifteen are listed above, with the starting eleven and the bench in the order FPL itself uses." ],
+          "A #{@squad.formation} on #{squad_points(@squad)} #{points_unit(@squad.reach)} for #{horizon_label.downcase}, counting the captain twice as FPL does, spending #{player_price(@squad.cost)} of the #{player_price(SquadOptimiser::BUDGET)} budget and leaving #{player_price(@squad.banked)} in the bank. The fifteen are listed above, with the starting eleven and the bench in the order FPL itself uses." ],
         [ "How is the squad picked?",
           "By searching for the fifteen players with the highest total forecast that FPL's own rules allow: two goalkeepers, five defenders, five midfielders, three forwards, no more than three from any one club, and #{player_price(SquadOptimiser::BUDGET)} to spend. A substitute only scores when a starter does not play, so the eleven are weighed in full and the bench by how often each place is actually used." ],
         [ "Is this the squad I should own?",
           "That is a question about the team you already own, and this squad knows nothing about it. What it tells you is what a perfect #{player_price(SquadOptimiser::BUDGET)} team looks like #{horizon_label.downcase}: the further your own team is from it, the more there is to gain by moving towards it." ],
         [ "Who should I captain?",
           @squad.captain && @players[@squad.captain["player_id"]] ?
-            "#{@players[@squad.captain['player_id']].display_name}, the highest forecast in the squad on #{format('%.1f', @squad.captain['expected_points'].to_f)} expected points. The armband doubles whatever he scores, so it belongs on the player expected to score most." :
+            "#{@players[@squad.captain['player_id']].display_name}, the highest forecast in the squad on #{weekly_points(@squad.captain['expected_points'], @squad.reach)} #{points_unit(@squad.reach)}. The armband doubles whatever he scores, so it belongs on the player expected to score most." :
             "The armband belongs on the highest forecast in your starting eleven, because it doubles whatever he scores." ],
         [ "Is this squad picked for one week or to keep?",
           "To keep: it is the squad worth owning for #{horizon_label.downcase}. A team picked for one gameweek and thrown away would chase that week's fixtures much harder than this does." ]
