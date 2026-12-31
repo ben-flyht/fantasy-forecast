@@ -1,6 +1,6 @@
 module History
   Appearance = Struct.new(:element, :round, :fixture, :team_id, :kickoff, :minutes, :points, :bonus,
-                          :rates, :selected, :value, :transfers_in, :transfers_out, keyword_init: true) do
+                          :reds, :yellows, :rates, :selected, :value, :transfers_in, :transfers_out, keyword_init: true) do
     def self.from_row(row, fixture)
       new(**identity(row, fixture), **performance(row), **market(row))
     end
@@ -13,6 +13,7 @@ module History
 
     def self.performance(row)
       { minutes: row["minutes"].to_f, points: row["total_points"].to_f, bonus: row["bonus"].to_f,
+        reds: row["red_cards"].to_i, yellows: row["yellow_cards"].to_i,
         rates: Season::RATES.keys.to_h { |stat| [ stat, row[stat].presence&.to_f ] } }
     end
 

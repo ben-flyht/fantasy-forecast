@@ -160,6 +160,27 @@ class WeeklyForecastTest < ActiveSupport::TestCase
     assert_operator starter, :>, dropped, "three full matches lately count for more than three on the bench"
   end
 
+  test "a regular back from a ban is forecast as a regular, not as a man who lost his place" do
+    weeks = (75..79).map { |n| Gameweek.create!(fpl_id: n, name: "Gameweek #{n}", start_time: (80 - n).weeks.ago, is_finished: true) }
+    weeks.each_with_index { |week, i| Match.create!(gameweek: week, home_team: @team, away_team: @opponent, fpl_id: 9000 + i) }
+    benched = player_with_record(fpl_id: 8103)
+    [ @player, benched ].each do |player|
+      weeks.zip([ 90, 90, 90, 0, 0 ]) { |week, minutes| Statistic.create!(player: player, gameweek: week, type: "minutes", value: minutes) }
+      Statistic.create!(player: player, gameweek: @gameweek, type: "form", value: 3.0)
+      Statistic.create!(player: player, gameweek: @gameweek, type: "points_per_game", value: 5.0)
+      Statistic.create!(player: player, gameweek: @gameweek, type: "last_season_points", value: 170)
+      Statistic.find_by(player: player, type: "season_minutes").update!(value: 270)
+    end
+    Statistic.create!(player: @player, gameweek: weeks[2], type: "red_cards", value: 1)
+
+    WeeklyForecast.call(gameweek: @gameweek)
+
+    banned, dropped = [ @player, benched ].map { |player| Forecast.find_by(player: player, gameweek: @gameweek) }
+    assert_equal 90, banned.working["minutes"]
+    assert_operator dropped.working["minutes"], :<, 90
+    assert_operator banned.working["form"], :>, dropped.working["form"], "the matches he was banned for are not blanks"
+  end
+
   test "a gameweek still being played does not count against players yet to play in it" do
     finished = (77..78).map { |n| Gameweek.create!(fpl_id: n, name: "Gameweek #{n}", start_time: (81 - n).weeks.ago, is_finished: true) }
     in_progress = Gameweek.create!(fpl_id: 79, name: "Gameweek 79", start_time: 2.days.ago, is_current: true)
