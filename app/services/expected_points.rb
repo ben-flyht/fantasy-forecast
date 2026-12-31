@@ -416,6 +416,11 @@ class ExpectedPoints < ApplicationService
   EXODUS_FLOOR = 0.5
   INFLOW_CEILING = 1.15
 
+  # How much of that is left with each game further ahead, for buying and selling.
+  # All of it unless a horizon says otherwise. See #faded.
+  BUYING_KEPT = 1.0
+  SELLING_KEPT = 1.0
+
   SCORING_CALIBRATION = 0.8
 
   RECENT_MINUTES = "recent_minutes_share".freeze
@@ -434,7 +439,7 @@ class ExpectedPoints < ApplicationService
       concede_step: CONCEDE_STEP, defensive_step: DEFENSIVE_STEP, club_evidence: CLUB_EVIDENCE,
       clamp_width: CLAMP_WIDTH, perf_growth: PERF_GROWTH, price_power: PRICE_POWER,
       price_power_floor: PRICE_POWER_FLOOR, new_club_minutes: NEW_CLUB_MINUTES, nailed_on: NAILED_ON,
-      cheap_band: CHEAP_BAND, keeper_backing: KEEPER_BACKING, record_power: RECORD_POWER,
+      cheap_band: CHEAP_BAND, keeper_backing: KEEPER_BACKING, record_power: RECORD_POWER, buying_kept: BUYING_KEPT, selling_kept: SELLING_KEPT,
       exodus_floor: EXODUS_FLOOR, inflow_ceiling: INFLOW_CEILING, scoring_calibration: SCORING_CALIBRATION
     }
   end
@@ -450,7 +455,8 @@ class ExpectedPoints < ApplicationService
 
   def initialize(rankings, stats:, fixtures_by_team:, season_started: true, gameweeks_played: nil,
                  managers: nil, movers: [], fitness: {}, comebacks: {},
-                 clamp_width: CLAMP_WIDTH, new_club_minutes: NEW_CLUB_MINUTES)
+                 clamp_width: CLAMP_WIDTH, new_club_minutes: NEW_CLUB_MINUTES,
+                 buying_kept: BUYING_KEPT, selling_kept: SELLING_KEPT)
     @rankings = rankings
     @stats = stats
     @fixtures_by_team = fixtures_by_team
@@ -459,8 +465,8 @@ class ExpectedPoints < ApplicationService
     @gameweeks_played = gameweeks_played.to_i
     @managers = managers.to_i
     @movers = movers.to_set
-    @clamp_width = clamp_width
-    @new_club_minutes = new_club_minutes
+    @clamp_width, @new_club_minutes = clamp_width, new_club_minutes
+    @buying_kept, @selling_kept = buying_kept, selling_kept
   end
 
   # How far into the season we are, nought before it starts and one at its end.
@@ -1382,7 +1388,21 @@ class ExpectedPoints < ApplicationService
     return 1.0 if owners.zero?
 
     net = stat(ranking, "transfers_in") - stat(ranking, "transfers_out")
-    (1 + net / owners).clamp(EXODUS_FLOOR, INFLOW_CEILING)
+    faded((1 + net / owners).clamp(EXODUS_FLOOR, INFLOW_CEILING), fixtures_for(ranking).size)
+  end
+
+  # This week's traffic, spread over the games ahead of him.
+  #
+  # Managers buy for the next match and sell on this week's news, so what they do
+  # today says a good deal about Saturday and very little about April. Applied in
+  # full to every game left, one good afternoon carried a man for the season:
+  # Elvedi scored fourteen, was bought that week by nearly a third as many people as
+  # already held him, and was credited with an extra seventh of his points until May.
+  def faded(traffic, games)
+    return traffic if games.zero?
+
+    kept = traffic > 1 ? @buying_kept : @selling_kept
+    1 + (traffic - 1) * (0...games).sum { |game| kept**game } / games
   end
 
   def owners_of(ranking)

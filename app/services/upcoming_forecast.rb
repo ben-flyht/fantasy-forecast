@@ -26,6 +26,11 @@ class UpcomingForecast < Forecaster
   # is most of a settling-in period, so it lands between.
   NEW_CLUB_MINUTES = 0.6
 
+  # A rush to buy fades over the window, a fifth of it with each game. A rush to
+  # sell does not: it is usually news, and five weeks is not long enough for most
+  # of that news to pass.
+  BUYING_KEPT = 0.8
+
   private
 
   def horizon
@@ -43,7 +48,7 @@ class UpcomingForecast < Forecaster
   end
 
   def model_overrides
-    { clamp_width: CLAMP_WIDTH, new_club_minutes: NEW_CLUB_MINUTES }
+    { clamp_width: CLAMP_WIDTH, new_club_minutes: NEW_CLUB_MINUTES, buying_kept: BUYING_KEPT }
   end
 
   def fitness(players)
